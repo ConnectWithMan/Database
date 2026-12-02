@@ -116,6 +116,24 @@
           roundLabels: ['Round 1', 'Round 2'],
           lastUpdated: '2026-11-23',
           rows: 6205
+        },
+        2023: {
+          year: 2023,
+          url: '/csab/cutoff/2023',
+          jsonUrl: '/csab/cutoff/2023.json',
+          rounds: [1, 2],
+          roundLabels: ['Round 1', 'Round 2'],
+          lastUpdated: '2026-12-02',
+          rows: 5523
+        },
+        2022: {
+          year: 2022,
+          url: '/csab/cutoff/2022',
+          jsonUrl: '/csab/cutoff/2022.json',
+          rounds: [1, 2],
+          roundLabels: ['Round 1', 'Round 2'],
+          lastUpdated: '2026-12-02',
+          rows: 5144
         }
       }
     }

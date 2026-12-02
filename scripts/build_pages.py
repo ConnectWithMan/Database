@@ -46,6 +46,8 @@ DATASETS = [
     ("csab", 2026, "csab/cutoff/2026.json", "csab/cutoff/2026.html", [1, 2], False),
     ("csab", 2025, "csab/cutoff/2025.json", "csab/cutoff/2025.html", [1, 2, 3], False),
     ("csab", 2024, "csab/cutoff/2024.json", "csab/cutoff/2024.html", [1, 2], False),
+    ("csab", 2023, "csab/cutoff/2023.json", "csab/cutoff/2023.html", [1, 2], False),
+    ("csab", 2022, "csab/cutoff/2022.json", "csab/cutoff/2022.html", [1, 2], False),
 ]
 
 COUNSELLING_META = {
