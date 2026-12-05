@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://database.famral.com/sitemap.xml
+Sitemap: https://cutoff.famral.com/sitemap.xml
