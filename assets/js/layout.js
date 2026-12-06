@@ -23,7 +23,7 @@
     headerEl.className = 'top';
     headerEl.innerHTML =
       '<div class="' + barClass + '">' +
-        '<a class="brand" href="/">Famral <span>Database</span></a>' +
+        '<a class="brand" href="/">Famral <span>Cutoff</span></a>' +
         '<button class="nav-toggle" id="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="site-nav">' +
           '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' +
         '</button>' +

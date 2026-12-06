@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Build script for Famral Database:
+Build script for Famral Cutoff:
 - Normalizes JoSAA (2023-2026) and CSAB (2024-2026) JSON datasets
 - Generates /assets/data/institutes.json
 - Generates /institutes/index.html and /institutes/<slug>.html with pre-rendered
@@ -16,7 +16,7 @@ import os
 import re
 from collections import defaultdict
 
-BASE_URL = "https://database.famral.com"
+BASE_URL = "https://cutoff.famral.com"
 LAST_UPDATED = "2026-11-25"
 
 TYPE_LABELS = {
@@ -192,7 +192,7 @@ def build_cutoff_page(counselling: str, year: int, ds: dict, html_path: str, jso
     rounds = ds["rounds"]
     round_str = " and ".join(f"Round {r}" for r in rounds) if len(rounds) == 2 else ", ".join(f"Round {r}" for r in rounds[:-1]) + f" and Round {rounds[-1]}"
     inst_scope = "IIT, NIT, IIIT and other GFTI" if counselling == "josaa" else "NIT, IIIT and other GFTI"
-    title = f"{cmeta['short']} {year} Cutoff: Opening & Closing Ranks | Famral Database"
+    title = f"{cmeta['short']} {year} Cutoff: Opening & Closing Ranks | Famral Cutoff"
     desc = f"Search and filter {cmeta['short']} {year} opening and closing ranks ({round_str}) for {inst_scope} seats. Compare rounds, view historical trends and download CSV, Excel or JSON."
     canonical = f"{BASE_URL}/{counselling}/cutoff/{year}"
     json_url = f"{BASE_URL}/{json_path}"
@@ -214,7 +214,7 @@ def build_cutoff_page(counselling: str, year: int, ds: dict, html_path: str, jso
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             "itemListElement": [
-                {"@type": "ListItem", "position": 1, "name": "Famral Database", "item": f"{BASE_URL}/"},
+                {"@type": "ListItem", "position": 1, "name": "Famral Cutoff", "item": f"{BASE_URL}/"},
                 {"@type": "ListItem", "position": 2, "name": cmeta["short"], "item": f"{BASE_URL}/{counselling}/"},
                 {"@type": "ListItem", "position": 3, "name": "Cutoff", "item": f"{BASE_URL}/{counselling}/cutoff/"},
                 {"@type": "ListItem", "position": 4, "name": str(year), "item": canonical},
@@ -241,7 +241,7 @@ def build_cutoff_page(counselling: str, year: int, ds: dict, html_path: str, jso
 <link rel="canonical" href="{esc(canonical)}">
 <link rel="icon" href="{FAVICON}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Famral Database">
+<meta property="og:site_name" content="Famral Cutoff">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{esc(canonical)}">
@@ -260,7 +260,7 @@ def build_cutoff_page(counselling: str, year: int, ds: dict, html_path: str, jso
 
 <section class="hero">
   <div>
-    <nav class="crumb" aria-label="Breadcrumb"><a href="/">Famral Database</a> / <a href="/{counselling}/">{cmeta['short']}</a> / <a href="/{counselling}/cutoff/">Cutoff</a> / <span>{year}</span></nav>
+    <nav class="crumb" aria-label="Breadcrumb"><a href="/">Famral Cutoff</a> / <a href="/{counselling}/">{cmeta['short']}</a> / <a href="/{counselling}/cutoff/">Cutoff</a> / <span>{year}</span></nav>
     <h1>{cmeta['short']} {year} opening and closing ranks</h1>
     <p>{round_str} cutoffs for every {inst_scope} seat. Search by college or branch, compare rounds or historical years, and export to CSV, Excel or JSON.</p>
   </div>
@@ -495,7 +495,7 @@ def build_institute_pages(all_data: dict):
                 f'</tr>'
             )
 
-        title = f"{iname} Cutoff {latest_y}: Branch-wise & Category Ranks | Famral Database"
+        title = f"{iname} Cutoff {latest_y}: Branch-wise & Category Ranks | Famral Cutoff"
         desc = (
             f"Check {iname} ({itype_label}) JoSAA & CSAB opening and closing ranks across {len(inst_obj['branches'])} branches "
             f"and all categories with historical year-wise comparisons."
@@ -512,7 +512,7 @@ def build_institute_pages(all_data: dict):
                 "@context": "https://schema.org",
                 "@type": "BreadcrumbList",
                 "itemListElement": [
-                    {"@type": "ListItem", "position": 1, "name": "Famral Database", "item": f"{BASE_URL}/"},
+                    {"@type": "ListItem", "position": 1, "name": "Famral Cutoff", "item": f"{BASE_URL}/"},
                     {"@type": "ListItem", "position": 2, "name": "Institutes", "item": f"{BASE_URL}/institutes/"},
                     {"@type": "ListItem", "position": 3, "name": iname, "item": canonical},
                 ],
@@ -537,7 +537,7 @@ def build_institute_pages(all_data: dict):
 <link rel="canonical" href="{esc(canonical)}">
 <link rel="icon" href="{FAVICON}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Famral Database">
+<meta property="og:site_name" content="Famral Cutoff">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{esc(canonical)}">
@@ -550,7 +550,7 @@ def build_institute_pages(all_data: dict):
 
 <header class="top">
   <div class="bar">
-    <a class="brand" href="/">Famral <span>Database</span></a>
+    <a class="brand" href="/">Famral <span>Cutoff</span></a>
     <nav aria-label="Primary navigation">
       <a href="/josaa/">JoSAA</a>
       <a href="/csab/">CSAB</a>
@@ -563,7 +563,7 @@ def build_institute_pages(all_data: dict):
 
 <section class="hero">
   <div>
-    <nav class="crumb" aria-label="Breadcrumb"><a href="/">Famral Database</a> / <a href="/institutes/">Institutes</a> / <span>{esc(iname)}</span></nav>
+    <nav class="crumb" aria-label="Breadcrumb"><a href="/">Famral Cutoff</a> / <a href="/institutes/">Institutes</a> / <span>{esc(iname)}</span></nav>
     <h1>{esc(iname)}</h1>
     <p>{esc(itype_label)} · {len(inst_obj['branches'])} academic branches · Branch-wise JoSAA &amp; CSAB opening and closing ranks with historical comparisons.</p>
   </div>
@@ -743,7 +743,7 @@ def build_institute_pages(all_data: dict):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IIT, NIT, IIIT &amp; GFTI Institute Cutoffs Directory | Famral Database</title>
+<title>IIT, NIT, IIIT &amp; GFTI Institute Cutoffs Directory | Famral Cutoff</title>
 <meta name="description" content="Browse {len(inst_list)} IITs, NITs, IIITs and GFTIs with branch-wise JoSAA and CSAB opening and closing ranks and historical comparisons.">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
 <meta name="theme-color" content="#0f6cbd">
@@ -754,7 +754,7 @@ def build_institute_pages(all_data: dict):
 <body>
 <header class="top">
   <div class="bar">
-    <a class="brand" href="/">Famral <span>Database</span></a>
+    <a class="brand" href="/">Famral <span>Cutoff</span></a>
     <nav aria-label="Primary navigation">
       <a href="/josaa/">JoSAA</a>
       <a href="/csab/">CSAB</a>
@@ -767,7 +767,7 @@ def build_institute_pages(all_data: dict):
 
 <section class="hero">
   <div>
-    <nav class="crumb" aria-label="Breadcrumb"><a href="/">Famral Database</a> / <span>Institutes</span></nav>
+    <nav class="crumb" aria-label="Breadcrumb"><a href="/">Famral Cutoff</a> / <span>Institutes</span></nav>
     <h1>Institute-wise JoSAA &amp; CSAB cutoffs</h1>
     <p>Browse all {len(inst_list)} participating IITs, NITs, IIITs and GFTIs. Open any institute page for branch-wise cutoffs and historical comparisons.</p>
   </div>

@@ -162,7 +162,7 @@
         }
 
         var title = cfg.shortName + ' ' + year + ' Opening & Closing Ranks';
-        var subtitle = 'Exported ' + dataRows.length + ' of ' + total + ' seats · Source: database.famral.com';
+        var subtitle = 'Exported ' + dataRows.length + ' of ' + total + ' seats · Source: cutoff.famral.com';
         var blob = buildPdfBlob(title, subtitle, headers, dataRows);
         triggerDownload(blob, counselling + '-' + year + '-cutoffs.pdf');
       })

@@ -680,7 +680,7 @@
           ]);
         }
         var title = cCfg.shortName + ' ' + pageCfg.year + ' Opening & Closing Ranks';
-        var subtitle = 'Exported ' + dataRows.length + ' of ' + view.length + ' matching seats · Source: database.famral.com';
+        var subtitle = 'Exported ' + dataRows.length + ' of ' + view.length + ' matching seats · Source: cutoff.famral.com';
         var blob = window.FAMRAL_PDF.buildPdfBlob(title, subtitle, headers, dataRows);
         downloadBlob(blob, 'application/pdf', pageCfg.counselling + '-' + pageCfg.year + '-cutoffs.pdf');
       });
