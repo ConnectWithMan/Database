@@ -12,6 +12,7 @@
     var links = [
       { href: '/josaa/', label: 'JoSAA', key: 'josaa' },
       { href: '/csab/', label: 'CSAB', key: 'csab' },
+      { href: '/wbjee/', label: 'WBJEE', key: 'wbjee' },
       { href: 'https://www.famral.com/', label: 'famral.com', key: 'famral' }
     ];
 
@@ -51,12 +52,14 @@
       leftText = 'Data is compiled from official JoSAA releases. Verify on <a href="https://josaa.nic.in/" target="_blank" rel="noopener noreferrer">Joint Seat Allocation Authority (JoSAA)</a> before making admission decisions.';
     } else if (counselling === 'csab') {
       leftText = 'Data is compiled from official CSAB releases. Verify on <a href="https://csab.nic.in/" target="_blank" rel="noopener noreferrer">Central Seat Allocation Board (CSAB)</a> before making admission decisions.';
+    } else if (counselling === 'wbjee') {
+      leftText = 'Data is compiled from official WBJEEB releases. Verify on <a href="https://wbjeeb.nic.in/" target="_blank" rel="noopener noreferrer">West Bengal Joint Entrance Examinations Board (WBJEEB)</a> before making admission decisions.';
     }
 
     footerEl.innerHTML =
       '<div class="' + footClass + '">' +
         '<span>' + leftText + '</span>' +
-        '<span><a href="/">All Datasets</a> · <a href="/josaa/cutoff/">JoSAA</a> · <a href="/csab/cutoff/">CSAB</a></span>' +
+        '<span><a href="/">All Datasets</a> · <a href="/josaa/cutoff/">JoSAA</a> · <a href="/csab/cutoff/">CSAB</a> · <a href="/wbjee/cutoff/">WBJEE</a></span>' +
       '</div>';
   }
 })();

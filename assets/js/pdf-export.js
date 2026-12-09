@@ -140,6 +140,26 @@
               b.closing == null ? '-' : fmt.format(b.closing)
             ]);
           }
+        } else if (raw && Array.isArray(raw.stream) && Array.isArray(raw.seat) && Array.isArray(raw.rows)) {
+          headers = ['Institute', 'Program', 'Seat', 'Quota', 'Category', 'R' + r1 + ' Open', 'R' + r1 + ' Close', 'R' + rF + ' Open', 'R' + rF + ' Close'];
+          total = raw.rows.length;
+          var limW = Math.min(total, 1500);
+          var lastIdxW = dsMeta.rounds.length - 1;
+          for (var w = 0; w < limW; w++) {
+            var rw = raw.rows[w];
+            var wo1 = rw[6], wc1 = rw[7], woF = rw[6 + lastIdxW * 2], wcF = rw[7 + lastIdxW * 2];
+            dataRows.push([
+              raw.inst[rw[0]],
+              raw.prog[rw[1]],
+              (rw[3] >= 0 && raw.seat[rw[3]]) ? raw.seat[rw[3]] : '-',
+              raw.quota[rw[4]],
+              raw.cat[rw[5]],
+              wo1 < 0 ? '-' : fmt.format(wo1),
+              wc1 < 0 ? '-' : fmt.format(wc1),
+              woF < 0 ? '-' : fmt.format(woF),
+              wcF < 0 ? '-' : fmt.format(wcF)
+            ]);
+          }
         } else if (raw && Array.isArray(raw.rows)) {
           total = raw.rows.length;
           var lim2 = Math.min(total, 1500);

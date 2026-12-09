@@ -48,6 +48,11 @@ DATASETS = [
     ("csab", 2024, "csab/cutoff/2024.json", "csab/cutoff/2024.html", [1, 2], False),
     ("csab", 2023, "csab/cutoff/2023.json", "csab/cutoff/2023.html", [1, 2], False),
     ("csab", 2022, "csab/cutoff/2022.json", "csab/cutoff/2022.html", [1, 2], False),
+    ("wbjee", 2026, "wbjee/cutoff/2026.json", "wbjee/cutoff/2026.html", [1, 2], False),
+    ("wbjee", 2025, "wbjee/cutoff/2025.json", "wbjee/cutoff/2025.html", [1, 2, 3], False),
+    ("wbjee", 2024, "wbjee/cutoff/2024.json", "wbjee/cutoff/2024.html", [1, 2, 3], False),
+    ("wbjee", 2023, "wbjee/cutoff/2023.json", "wbjee/cutoff/2023.html", [1, 2, 3], False),
+    ("wbjee", 2022, "wbjee/cutoff/2022.json", "wbjee/cutoff/2022.html", [1, 2], False),
 ]
 
 COUNSELLING_META = {
@@ -69,6 +74,16 @@ COUNSELLING_META = {
         "methodology": (
             "CSAB Special rounds use All India CRL (Common Rank List) ranks of JEE (Main) for all categories across NITs, IIITs, and other GFTIs. "
             "IITs do not participate in CSAB Special counselling."
+        ),
+    },
+    "wbjee": {
+        "name": "WBJEE Counselling",
+        "short": "WBJEE",
+        "official_name": "West Bengal Joint Entrance Examinations Board (WBJEEB)",
+        "official_url": "https://wbjeeb.nic.in/",
+        "methodology": (
+            "WBJEEB conducts centralized counselling for B.E./B.Tech, B.Pharm, and B.Arch seats across West Bengal universities and colleges. "
+            "WBJEE Seats use WBJEE General Merit Rank (GMR) or Pharmacy Merit Rank (PMR), while JEE(Main) Seats use JEE (Main) CRL ranks."
         ),
     },
 }
@@ -147,17 +162,16 @@ def load_normalized(path: str, rounds: list[int], has_prep: bool):
 
 
 def render_preview_rows(ds: dict, limit: int = 25) -> str:
-    inst, prog, quota, cat, gen, rows = ds["inst"], ds["prog"], ds["quota"], ds["cat"], ds["gen"], ds["rows"]
+    is_wbjee = "stream" in ds and "seat" in ds
+    inst, prog, quota, cat, rows = ds["inst"], ds["prog"], ds["quota"], ds["cat"], ds["rows"]
     n_rounds = len(ds["rounds"])
+    rank_offset = 6 if is_wbjee else 5
     out = []
     for r in rows[:limit]:
-        iname, itype = inst[r[0]][0], inst[r[0]][1]
-        pname, pdeg = prog[r[1]][0], prog[r[1]][1]
-        q = quota[r[2]]
-        c = cat[r[3]]
-        g = gen_label(gen[r[4]])
-        o1, c1 = r[5], r[6]
-        o_last, c_last = r[5 + (n_rounds - 1) * 2], r[6 + (n_rounds - 1) * 2]
+        r1_lbl = f"R{ds['rounds'][0]}"
+        rf_lbl = f"R{ds['rounds'][-1]}"
+        o1, c1 = r[rank_offset], r[rank_offset + 1]
+        o_last, c_last = r[rank_offset + (n_rounds - 1) * 2], r[rank_offset + 1 + (n_rounds - 1) * 2]
         shift_html = '<span class="dash">—</span>'
         if o1 >= 0 and c1 >= 0 and c_last >= 0:
             sh = c_last - c1
@@ -167,23 +181,50 @@ def render_preview_rows(ds: dict, limit: int = 25) -> str:
                 shift_html = f'<span class="neg">−{fmt_num(-sh)}</span>'
             else:
                 shift_html = "0"
-        deg_html = f'<span class="sub">{esc(pdeg)}</span>' if pdeg else ""
-        r1_lbl = f"R{ds['rounds'][0]}"
-        rf_lbl = f"R{ds['rounds'][-1]}"
-        out.append(
-            f'<tr>'
-            f'<td class="inst"><span class="name">{esc(iname)}</span><span class="sub">{esc(TYPE_LABELS.get(itype, itype))}</span></td>'
-            f'<td class="prog"><span class="name">{esc(pname)}</span>{deg_html}</td>'
-            f'<td class="nowrap" data-label="Quota">{esc(q)}</td>'
-            f'<td class="nowrap" data-label="Category">{esc(c)}</td>'
-            f'<td class="nowrap" data-label="Gender">{esc(g)}</td>'
-            f'<td class="num sep" data-label="{r1_lbl} Opening">{fmt_num(o1)}</td>'
-            f'<td class="num" data-label="{r1_lbl} Closing">{fmt_num(c1)}</td>'
-            f'<td class="num sep" data-label="{rf_lbl} Opening">{fmt_num(o_last)}</td>'
-            f'<td class="num" data-label="{rf_lbl} Closing">{fmt_num(c_last)}</td>'
-            f'<td class="num sep" data-label="Closing Shift">{shift_html}</td>'
-            f'</tr>'
-        )
+
+        if is_wbjee:
+            iname = inst[r[0]]
+            pname = prog[r[1]]
+            sname = ds["stream"][r[2]]
+            seat_name = ds["seat"][r[3]] if (0 <= r[3] < len(ds["seat"])) else "—"
+            q = quota[r[4]]
+            c = cat[r[5]]
+            out.append(
+                f'<tr>'
+                f'<td class="inst"><span class="name">{esc(iname)}</span></td>'
+                f'<td class="prog"><span class="name">{esc(pname)}</span><span class="sub">{esc(sname)}</span></td>'
+                f'<td class="nowrap" data-label="Seat">{esc(seat_name)}</td>'
+                f'<td class="nowrap" data-label="Quota">{esc(q)}</td>'
+                f'<td class="nowrap" data-label="Category">{esc(c)}</td>'
+                f'<td class="num sep" data-label="{r1_lbl} Opening">{fmt_num(o1)}</td>'
+                f'<td class="num" data-label="{r1_lbl} Closing">{fmt_num(c1)}</td>'
+                f'<td class="num sep" data-label="{rf_lbl} Opening">{fmt_num(o_last)}</td>'
+                f'<td class="num" data-label="{rf_lbl} Closing">{fmt_num(c_last)}</td>'
+                f'<td class="num sep" data-label="Closing Shift">{shift_html}</td>'
+                f'</tr>'
+            )
+        else:
+            gen = ds["gen"]
+            iname, itype = inst[r[0]][0], inst[r[0]][1]
+            pname, pdeg = prog[r[1]][0], prog[r[1]][1]
+            q = quota[r[2]]
+            c = cat[r[3]]
+            g = gen_label(gen[r[4]])
+            deg_html = f'<span class="sub">{esc(pdeg)}</span>' if pdeg else ""
+            out.append(
+                f'<tr>'
+                f'<td class="inst"><span class="name">{esc(iname)}</span><span class="sub">{esc(TYPE_LABELS.get(itype, itype))}</span></td>'
+                f'<td class="prog"><span class="name">{esc(pname)}</span>{deg_html}</td>'
+                f'<td class="nowrap" data-label="Quota">{esc(q)}</td>'
+                f'<td class="nowrap" data-label="Category">{esc(c)}</td>'
+                f'<td class="nowrap" data-label="Gender">{esc(g)}</td>'
+                f'<td class="num sep" data-label="{r1_lbl} Opening">{fmt_num(o1)}</td>'
+                f'<td class="num" data-label="{r1_lbl} Closing">{fmt_num(c1)}</td>'
+                f'<td class="num sep" data-label="{rf_lbl} Opening">{fmt_num(o_last)}</td>'
+                f'<td class="num" data-label="{rf_lbl} Closing">{fmt_num(c_last)}</td>'
+                f'<td class="num sep" data-label="Closing Shift">{shift_html}</td>'
+                f'</tr>'
+            )
     return "\n        ".join(out)
 
 
@@ -191,7 +232,13 @@ def build_cutoff_page(counselling: str, year: int, ds: dict, html_path: str, jso
     cmeta = COUNSELLING_META[counselling]
     rounds = ds["rounds"]
     round_str = " and ".join(f"Round {r}" for r in rounds) if len(rounds) == 2 else ", ".join(f"Round {r}" for r in rounds[:-1]) + f" and Round {rounds[-1]}"
-    inst_scope = "IIT, NIT, IIIT and other GFTI" if counselling == "josaa" else "NIT, IIIT and other GFTI"
+    if counselling == "josaa":
+        inst_scope = "IIT, NIT, IIIT and other GFTI"
+    elif counselling == "csab":
+        inst_scope = "NIT, IIIT and other GFTI"
+    else:
+        inst_scope = "West Bengal B.E./B.Tech, B.Pharm and B.Arch"
+    is_wbjee = counselling == "wbjee"
     title = f"{cmeta['short']} {year} Cutoff: Opening & Closing Ranks | Famral Cutoff"
     desc = f"Search and filter {cmeta['short']} {year} opening and closing ranks ({round_str}) for {inst_scope} seats. Compare rounds, view historical trends and download CSV, Excel or JSON."
     canonical = f"{BASE_URL}/{counselling}/cutoff/{year}"
@@ -228,6 +275,28 @@ def build_cutoff_page(counselling: str, year: int, ds: dict, html_path: str, jso
         if c == counselling:
             cls = ' class="btn sm primary"' if y == year else ' class="btn sm ghost"'
             year_links.append(f'<a{cls} href="/{c}/cutoff/{y}">{y}</a>')
+
+    search_placeholder = "For example: Jadavpur University CSE, Heritage, or B.Pharm" if is_wbjee else "For example: NIT Trichy CSE, IITB, or Computer Science"
+    if is_wbjee:
+        filter_selects = """      <div class="field"><label for="f-stream">Stream</label><select id="f-stream"></select></div>
+      <div class="field"><label for="f-seat">Seat type</label><select id="f-seat"></select></div>
+      <div class="field"><label for="f-quota">Quota</label><select id="f-quota"></select></div>
+      <div class="field"><label for="f-cat">Category</label><select id="f-cat"></select></div>"""
+        col_headers = """          <th scope="col">Institute</th>
+          <th scope="col">Program</th>
+          <th scope="col">Seat</th>
+          <th scope="col">Quota</th>
+          <th scope="col">Category</th>"""
+    else:
+        filter_selects = """      <div class="field"><label for="f-type">Institute type</label><select id="f-type"></select></div>
+      <div class="field"><label for="f-quota">Quota</label><select id="f-quota"></select></div>
+      <div class="field"><label for="f-cat">Seat type / Category</label><select id="f-cat"></select></div>
+      <div class="field"><label for="f-gen">Gender</label><select id="f-gen"></select></div>"""
+        col_headers = """          <th scope="col">Institute</th>
+          <th scope="col">Program</th>
+          <th scope="col">Quota</th>
+          <th scope="col">Category</th>
+          <th scope="col">Gender</th>"""
 
     page_html = f"""<!doctype html>
 <html lang="en">
@@ -296,13 +365,10 @@ def build_cutoff_page(counselling: str, year: int, ds: dict, html_path: str, jso
   <section class="card filters" aria-label="Filters">
     <div class="field">
       <label for="q">Search institute or academic branch</label>
-      <input id="q" type="search" placeholder="For example: NIT Trichy CSE, IITB, or Computer Science" autocomplete="off">
+      <input id="q" type="search" placeholder="{esc(search_placeholder)}" autocomplete="off">
     </div>
     <div class="row-selects">
-      <div class="field"><label for="f-type">Institute type</label><select id="f-type"></select></div>
-      <div class="field"><label for="f-quota">Quota</label><select id="f-quota"></select></div>
-      <div class="field"><label for="f-cat">Seat type / Category</label><select id="f-cat"></select></div>
-      <div class="field"><label for="f-gen">Gender</label><select id="f-gen"></select></div>
+{filter_selects}
       <div class="field"><label for="f-ra">Compare from</label><select id="f-ra"></select></div>
       <div class="field"><label for="f-rb">Compare to</label><select id="f-rb"></select></div>
       <div class="field"><button class="btn" id="clear" type="button">Clear filters</button></div>
@@ -331,11 +397,7 @@ def build_cutoff_page(counselling: str, year: int, ds: dict, html_path: str, jso
           <th class="sep" scope="col"></th>
         </tr>
         <tr class="cols" id="cols">
-          <th scope="col">Institute</th>
-          <th scope="col">Program</th>
-          <th scope="col">Quota</th>
-          <th scope="col">Category</th>
-          <th scope="col">Gender</th>
+{col_headers}
           <th scope="col" class="num sep">Opening</th>
           <th scope="col" class="num">Closing</th>
           <th scope="col" class="num sep">Opening</th>
@@ -837,6 +899,8 @@ def build_sitemap():
         (f"{BASE_URL}/josaa/cutoff/", LAST_UPDATED),
         (f"{BASE_URL}/csab/", LAST_UPDATED),
         (f"{BASE_URL}/csab/cutoff/", LAST_UPDATED),
+        (f"{BASE_URL}/wbjee/", LAST_UPDATED),
+        (f"{BASE_URL}/wbjee/cutoff/", LAST_UPDATED),
     ]
     for c, y, _, _, _, _ in DATASETS:
         urls.append((f"{BASE_URL}/{c}/cutoff/{y}", LAST_UPDATED))
@@ -856,7 +920,7 @@ def main():
         build_cutoff_page(counselling, year, ds, html_path, json_path)
 
     sitemap_count = build_sitemap()
-    print(f"Built 7 cutoff pages and sitemap.xml ({sitemap_count} URLs).")
+    print(f"Built {len(DATASETS)} cutoff pages and sitemap.xml ({sitemap_count} URLs).")
 
 
 if __name__ == "__main__":

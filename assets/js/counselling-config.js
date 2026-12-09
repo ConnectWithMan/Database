@@ -136,6 +136,63 @@
           rows: 5144
         }
       }
+    },
+    wbjee: {
+      id: 'wbjee',
+      schema: 'wbjee',
+      name: 'WBJEE Counselling',
+      shortName: 'WBJEE',
+      officialName: 'West Bengal Joint Entrance Examinations Board (WBJEEB)',
+      officialUrl: 'https://wbjeeb.nic.in/',
+      rankMethodology:
+        'WBJEEB conducts centralized counselling for B.E./B.Tech, B.Pharm, and B.Arch seats across West Bengal universities and colleges. WBJEE Seats use WBJEE General Merit Rank (GMR) or Pharmacy Merit Rank (PMR), while JEE(Main) Seats use JEE (Main) CRL ranks. Tuition Fee Waiver (TFW) and reserved categories apply under Home State and All India quotas.',
+      datasets: {
+        2026: {
+          year: 2026,
+          url: '/wbjee/cutoff/2026',
+          jsonUrl: '/wbjee/cutoff/2026.json',
+          rounds: [1, 2],
+          roundLabels: ['Round 1', 'Round 2'],
+          lastUpdated: '2026-12-09',
+          rows: 1897
+        },
+        2025: {
+          year: 2025,
+          url: '/wbjee/cutoff/2025',
+          jsonUrl: '/wbjee/cutoff/2025.json',
+          rounds: [1, 2, 3],
+          roundLabels: ['Round 1', 'Round 2', 'Round 3'],
+          lastUpdated: '2026-12-09',
+          rows: 1887
+        },
+        2024: {
+          year: 2024,
+          url: '/wbjee/cutoff/2024',
+          jsonUrl: '/wbjee/cutoff/2024.json',
+          rounds: [1, 2, 3],
+          roundLabels: ['Round 1', 'Round 2', 'Round 3'],
+          lastUpdated: '2026-12-09',
+          rows: 1982
+        },
+        2023: {
+          year: 2023,
+          url: '/wbjee/cutoff/2023',
+          jsonUrl: '/wbjee/cutoff/2023.json',
+          rounds: [1, 2, 3],
+          roundLabels: ['Round 1', 'Round 2', 'Round 3'],
+          lastUpdated: '2026-12-09',
+          rows: 1752
+        },
+        2022: {
+          year: 2022,
+          url: '/wbjee/cutoff/2022',
+          jsonUrl: '/wbjee/cutoff/2022.json',
+          rounds: [1, 2],
+          roundLabels: ['Round 1', 'Round 2'],
+          lastUpdated: '2026-12-09',
+          rows: 1267
+        }
+      }
     }
   };
 

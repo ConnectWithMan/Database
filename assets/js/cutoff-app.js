@@ -59,7 +59,23 @@
       return D;
     }
 
+    if (raw && Array.isArray(raw.stream) && Array.isArray(raw.seat)) {
+      return {
+        schema: 'wbjee',
+        inst: raw.inst,
+        prog: raw.prog,
+        stream: raw.stream,
+        seat: raw.seat,
+        quota: raw.quota,
+        cat: raw.cat,
+        rows: raw.rows,
+        rounds: dsMeta.rounds.slice(),
+        hasPrepFlag: false
+      };
+    }
+
     return {
+      schema: 'compact',
       inst: raw.inst,
       prog: raw.prog,
       quota: raw.quota,
@@ -88,11 +104,18 @@
   }
 
   function init(D) {
-    var INST = D.inst, PROG = D.prog, QUOTA = D.quota, CAT = D.cat, GEN = D.gen, ROWS = D.rows;
+    var isWbjee = D.schema === 'wbjee';
+    var INST = D.inst, PROG = D.prog, QUOTA = D.quota, CAT = D.cat, GEN = D.gen || [];
+    var STREAM = D.stream || [], SEAT = D.seat || [];
+    function wbjeeSeat(r, fallback) {
+      return (r[3] >= 0 && SEAT[r[3]]) ? SEAT[r[3]] : (fallback === undefined ? '—' : fallback);
+    }
+    var ROWS = D.rows;
     var rounds = D.rounds;
     var numRounds = rounds.length;
-    var instL = INST.map(function (x) { return x[0].toLowerCase(); });
-    var progL = PROG.map(function (x) { return (x[0] + ' ' + x[1]).toLowerCase(); });
+    var rankOffset = isWbjee ? 6 : 5;
+    var instL = INST.map(function (x) { return (isWbjee ? x : x[0]).toLowerCase(); });
+    var progL = PROG.map(function (x) { return (isWbjee ? x : (x[0] + ' ' + x[1])).toLowerCase(); });
 
     var SEARCH_ALIASES = {
       cse: ['computer science'],
@@ -123,7 +146,11 @@
       mnnit: ['allahabad'],
       mnit: ['jaipur'],
       vnit: ['nagpur'],
-      svnit: ['surat']
+      svnit: ['surat'],
+      ju: ['jadavpur'],
+      jgec: ['jalpaiguri'],
+      kgec: ['kalyani'],
+      tfw: ['tuition fee waiver']
     };
 
     function expandSearchTokens(rawQuery) {
@@ -135,6 +162,8 @@
     var S = {
       q: '',
       type: '',
+      stream: '',
+      seat: '',
       quota: '',
       cat: '',
       gen: '',
@@ -150,6 +179,8 @@
     var params = new URLSearchParams(window.location.search);
     if (params.get('q')) S.q = params.get('q');
     if (params.get('type')) S.type = params.get('type');
+    if (params.get('stream')) S.stream = params.get('stream');
+    if (params.get('seat')) S.seat = params.get('seat');
     if (params.get('quota')) S.quota = params.get('quota');
     if (params.get('cat')) S.cat = params.get('cat');
     if (params.get('gen')) S.gen = params.get('gen');
@@ -171,12 +202,24 @@
         opts.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('');
     }
 
-    var typesPresent = [];
-    INST.forEach(function (x) { if (typesPresent.indexOf(x[1]) < 0) typesPresent.push(x[1]); });
-    fillSelect('f-type', 'All types', typesPresent.map(function (t) { return [t, cCfg.typeLabels[t] || t]; }));
-    fillSelect('f-quota', 'All quotas', QUOTA.map(function (q) { return [q, cCfg.quotaLabels[q] ? cCfg.quotaLabels[q] + ' (' + q + ')' : q]; }));
-    fillSelect('f-cat', 'All categories', CAT.map(function (c) { return [c, c]; }));
-    fillSelect('f-gen', 'All genders', GEN.map(function (g) { return [g, genLabel(g)]; }));
+    if (isWbjee) {
+      fillSelect('f-stream', 'All streams', STREAM.map(function (s, idx) { return [String(idx), s]; }));
+      if (SEAT.length) {
+        fillSelect('f-seat', 'All seat types', SEAT.map(function (s, idx) { return [String(idx), s]; }));
+      } else {
+        var seatEl = document.getElementById('f-seat');
+        if (seatEl && seatEl.closest('.field')) seatEl.closest('.field').hidden = true;
+      }
+      fillSelect('f-quota', 'All quotas', QUOTA.map(function (q) { return [q, q]; }));
+      fillSelect('f-cat', 'All categories', CAT.map(function (c) { return [c, c]; }));
+    } else {
+      var typesPresent = [];
+      INST.forEach(function (x) { if (typesPresent.indexOf(x[1]) < 0) typesPresent.push(x[1]); });
+      fillSelect('f-type', 'All types', typesPresent.map(function (t) { return [t, cCfg.typeLabels[t] || t]; }));
+      fillSelect('f-quota', 'All quotas', QUOTA.map(function (q) { return [q, cCfg.quotaLabels[q] ? cCfg.quotaLabels[q] + ' (' + q + ')' : q]; }));
+      fillSelect('f-cat', 'All categories', CAT.map(function (c) { return [c, c]; }));
+      fillSelect('f-gen', 'All genders', GEN.map(function (g) { return [g, genLabel(g)]; }));
+    }
 
     // Round comparison selectors
     var rAEl = document.getElementById('f-ra');
@@ -191,15 +234,17 @@
 
     // Apply hydrated state to inputs
     document.getElementById('q').value = S.q;
-    document.getElementById('f-type').value = S.type;
+    if (document.getElementById('f-type')) document.getElementById('f-type').value = S.type;
+    if (document.getElementById('f-stream')) document.getElementById('f-stream').value = S.stream;
+    if (document.getElementById('f-seat')) document.getElementById('f-seat').value = S.seat;
     document.getElementById('f-quota').value = S.quota;
     document.getElementById('f-cat').value = S.cat;
-    document.getElementById('f-gen').value = S.gen;
+    if (document.getElementById('f-gen')) document.getElementById('f-gen').value = S.gen;
 
     function getRoundPair(r, roundIdx) {
-      var oIdx = 5 + roundIdx * 2;
-      var cIdx = 6 + roundIdx * 2;
-      var prepMask = D.hasPrepFlag ? (r[5 + numRounds * 2] || 0) : 0;
+      var oIdx = rankOffset + roundIdx * 2;
+      var cIdx = rankOffset + 1 + roundIdx * 2;
+      var prepMask = D.hasPrepFlag ? (r[rankOffset + numRounds * 2] || 0) : 0;
       return {
         o: r[oIdx],
         c: r[cIdx],
@@ -216,7 +261,18 @@
       return b.c - a.c;
     }
 
-    var COLS = [
+    var COLS = isWbjee ? [
+      { k: 'inst', label: 'Institute' },
+      { k: 'prog', label: 'Program' },
+      { k: 'seat', label: 'Seat' },
+      { k: 'quota', label: 'Quota' },
+      { k: 'cat', label: 'Category' },
+      { k: 'oA', label: 'Opening', num: 1, sep: 1 },
+      { k: 'cA', label: 'Closing', num: 1 },
+      { k: 'oB', label: 'Opening', num: 1, sep: 1 },
+      { k: 'cB', label: 'Closing', num: 1 },
+      { k: 'shift', label: 'Closing shift', num: 1, sep: 1 }
+    ] : [
       { k: 'inst', label: 'Institute' },
       { k: 'prog', label: 'Program' },
       { k: 'quota', label: 'Quota' },
@@ -230,10 +286,11 @@
     ];
 
     var KEY = {
-      inst: function (r) { return INST[r[0]][0]; },
-      prog: function (r) { return PROG[r[1]][0] + ' ' + PROG[r[1]][1]; },
-      quota: function (r) { return QUOTA[r[2]]; },
-      cat: function (r) { return CAT[r[3]]; },
+      inst: function (r) { return isWbjee ? INST[r[0]] : INST[r[0]][0]; },
+      prog: function (r) { return isWbjee ? PROG[r[1]] : (PROG[r[1]][0] + ' ' + PROG[r[1]][1]); },
+      seat: function (r) { return wbjeeSeat(r, ''); },
+      quota: function (r) { return QUOTA[isWbjee ? r[4] : r[2]]; },
+      cat: function (r) { return CAT[isWbjee ? r[5] : r[3]]; },
       gen: function (r) { return GEN[r[4]]; },
       oA: function (r) { var v = getRoundPair(r, S.rA).o; return v < 0 ? null : v; },
       cA: function (r) { var v = getRoundPair(r, S.rA).c; return v < 0 ? null : v; },
@@ -277,6 +334,8 @@
       var p = new URLSearchParams();
       if (S.q) p.set('q', S.q);
       if (S.type) p.set('type', S.type);
+      if (S.stream) p.set('stream', S.stream);
+      if (S.seat) p.set('seat', S.seat);
       if (S.quota) p.set('quota', S.quota);
       if (S.cat) p.set('cat', S.cat);
       if (S.gen) p.set('gen', S.gen);
@@ -292,14 +351,21 @@
       var out = [];
       for (var n = 0; n < ROWS.length; n++) {
         var r = ROWS[n];
-        if (S.type && INST[r[0]][1] !== S.type) continue;
-        if (S.quota && QUOTA[r[2]] !== S.quota) continue;
-        if (S.cat && CAT[r[3]] !== S.cat) continue;
-        if (S.gen && GEN[r[4]] !== S.gen) continue;
+        if (isWbjee) {
+          if (S.stream !== '' && r[2] !== Number(S.stream)) continue;
+          if (S.seat !== '' && r[3] !== Number(S.seat)) continue;
+          if (S.quota && QUOTA[r[4]] !== S.quota) continue;
+          if (S.cat && CAT[r[5]] !== S.cat) continue;
+        } else {
+          if (S.type && INST[r[0]][1] !== S.type) continue;
+          if (S.quota && QUOTA[r[2]] !== S.quota) continue;
+          if (S.cat && CAT[r[3]] !== S.cat) continue;
+          if (S.gen && GEN[r[4]] !== S.gen) continue;
+        }
         if (tokenGroups.length) {
-          var hay = instL[r[0]] + ' ' + progL[r[1]] + ' ' +
-            (cCfg.typeLabels[INST[r[0]][1]] || '').toLowerCase() + ' ' +
-            QUOTA[r[2]].toLowerCase() + ' ' + CAT[r[3]].toLowerCase();
+          var hay = isWbjee
+            ? (instL[r[0]] + ' ' + progL[r[1]] + ' ' + STREAM[r[2]].toLowerCase() + ' ' + wbjeeSeat(r, '').toLowerCase() + ' ' + QUOTA[r[4]].toLowerCase() + ' ' + CAT[r[5]].toLowerCase())
+            : (instL[r[0]] + ' ' + progL[r[1]] + ' ' + (cCfg.typeLabels[INST[r[0]][1]] || '').toLowerCase() + ' ' + QUOTA[r[2]].toLowerCase() + ' ' + CAT[r[3]].toLowerCase());
           var ok = true;
           for (var t = 0; t < tokenGroups.length; t++) {
             var alts = tokenGroups[t];
@@ -347,24 +413,39 @@
       for (var i = start; i < end; i++) {
         var rowIdx = view[i];
         var r = ROWS[rowIdx];
-        var inst = INST[r[0]], prog = PROG[r[1]], q = QUOTA[r[2]];
         var a = getRoundPair(r, S.rA);
         var b = getRoundPair(r, S.rB);
         var sh = shiftOf(r);
         var rALabel = 'R' + rounds[S.rA];
         var rBLabel = 'R' + rounds[S.rB];
-        html += '<tr>' +
-          '<td class="inst"><span class="name">' + esc(inst[0]) + '</span><span class="sub">' + esc(cCfg.typeLabels[inst[1]] || inst[1]) + '</span></td>' +
-          '<td class="prog"><span class="name">' + esc(prog[0]) + '</span>' + (prog[1] ? '<span class="sub">' + esc(prog[1]) + '</span>' : '') + '</td>' +
-          '<td class="nowrap" data-label="Quota" title="' + esc(cCfg.quotaLabels[q] || q) + '">' + esc(q) + '</td>' +
-          '<td class="nowrap" data-label="Category">' + esc(CAT[r[3]]) + '</td>' +
-          '<td class="nowrap" data-label="Gender">' + esc(genLabel(GEN[r[4]])) + '</td>' +
-          '<td class="num sep" data-label="' + rALabel + ' Opening">' + rankHtml(a.o, a.oPrep) + '</td>' +
-          '<td class="num" data-label="' + rALabel + ' Closing">' + rankHtml(a.c, a.cPrep) + '</td>' +
-          '<td class="num sep" data-label="' + rBLabel + ' Opening">' + rankHtml(b.o, b.oPrep) + '</td>' +
-          '<td class="num" data-label="' + rBLabel + ' Closing">' + rankHtml(b.c, b.cPrep) + '</td>' +
-          '<td class="num sep" data-label="Closing Shift">' + shiftHtml(sh) + '</td>' +
-          '</tr>';
+        if (isWbjee) {
+          html += '<tr>' +
+            '<td class="inst"><span class="name">' + esc(INST[r[0]]) + '</span></td>' +
+            '<td class="prog"><span class="name">' + esc(PROG[r[1]]) + '</span><span class="sub">' + esc(STREAM[r[2]]) + '</span></td>' +
+            '<td class="nowrap" data-label="Seat">' + esc(wbjeeSeat(r, '—')) + '</td>' +
+            '<td class="nowrap" data-label="Quota">' + esc(QUOTA[r[4]]) + '</td>' +
+            '<td class="nowrap" data-label="Category">' + esc(CAT[r[5]]) + '</td>' +
+            '<td class="num sep" data-label="' + rALabel + ' Opening">' + rankHtml(a.o, a.oPrep) + '</td>' +
+            '<td class="num" data-label="' + rALabel + ' Closing">' + rankHtml(a.c, a.cPrep) + '</td>' +
+            '<td class="num sep" data-label="' + rBLabel + ' Opening">' + rankHtml(b.o, b.oPrep) + '</td>' +
+            '<td class="num" data-label="' + rBLabel + ' Closing">' + rankHtml(b.c, b.cPrep) + '</td>' +
+            '<td class="num sep" data-label="Closing Shift">' + shiftHtml(sh) + '</td>' +
+            '</tr>';
+        } else {
+          var inst = INST[r[0]], prog = PROG[r[1]], q = QUOTA[r[2]];
+          html += '<tr>' +
+            '<td class="inst"><span class="name">' + esc(inst[0]) + '</span><span class="sub">' + esc(cCfg.typeLabels[inst[1]] || inst[1]) + '</span></td>' +
+            '<td class="prog"><span class="name">' + esc(prog[0]) + '</span>' + (prog[1] ? '<span class="sub">' + esc(prog[1]) + '</span>' : '') + '</td>' +
+            '<td class="nowrap" data-label="Quota" title="' + esc(cCfg.quotaLabels[q] || q) + '">' + esc(q) + '</td>' +
+            '<td class="nowrap" data-label="Category">' + esc(CAT[r[3]]) + '</td>' +
+            '<td class="nowrap" data-label="Gender">' + esc(genLabel(GEN[r[4]])) + '</td>' +
+            '<td class="num sep" data-label="' + rALabel + ' Opening">' + rankHtml(a.o, a.oPrep) + '</td>' +
+            '<td class="num" data-label="' + rALabel + ' Closing">' + rankHtml(a.c, a.cPrep) + '</td>' +
+            '<td class="num sep" data-label="' + rBLabel + ' Opening">' + rankHtml(b.o, b.oPrep) + '</td>' +
+            '<td class="num" data-label="' + rBLabel + ' Closing">' + rankHtml(b.c, b.cPrep) + '</td>' +
+            '<td class="num sep" data-label="Closing Shift">' + shiftHtml(sh) + '</td>' +
+            '</tr>';
+        }
       }
       document.getElementById('body').innerHTML = html;
       var empty = document.getElementById('empty');
@@ -455,24 +536,34 @@
         if (dlMenu) { dlMenu.hidden = true; dlToggle.setAttribute('aria-expanded', 'false'); }
         var rAName = 'Round ' + rounds[S.rA];
         var rBName = 'Round ' + rounds[S.rB];
-        var lines = [[
+        var headers = isWbjee ? [
+          'Institute', 'Program', 'Stream', 'Seat', 'Quota', 'Category',
+          rAName + ' Opening', rAName + ' Closing', rBName + ' Opening', rBName + ' Closing', 'Closing Shift'
+        ] : [
           'Institute', 'Type', 'Program', 'Duration/Degree', 'Quota', 'Category', 'Gender',
           rAName + ' Opening', rAName + ' Closing', rBName + ' Opening', rBName + ' Closing', 'Closing Shift'
-        ].map(csvCell).join(',')];
+        ];
+        var lines = [headers.map(csvCell).join(',')];
 
         for (var i = 0; i < view.length; i++) {
           var r = ROWS[view[i]];
           var a = getRoundPair(r, S.rA);
           var b = getRoundPair(r, S.rB);
           var sh = shiftOf(r);
-          lines.push([
+          var rowVals = isWbjee ? [
+            INST[r[0]], PROG[r[1]], STREAM[r[2]], wbjeeSeat(r, ''), QUOTA[r[4]], CAT[r[5]],
+            a.o < 0 ? '' : a.o, a.c < 0 ? '' : a.c,
+            b.o < 0 ? '' : b.o, b.c < 0 ? '' : b.c,
+            sh === null ? '' : sh
+          ] : [
             INST[r[0]][0], cCfg.typeLabels[INST[r[0]][1]] || INST[r[0]][1],
             PROG[r[1]][0], PROG[r[1]][1],
             QUOTA[r[2]], CAT[r[3]], genLabel(GEN[r[4]]),
             a.o < 0 ? '' : a.o, a.c < 0 ? '' : a.c,
             b.o < 0 ? '' : b.o, b.c < 0 ? '' : b.c,
             sh === null ? '' : sh
-          ].map(csvCell).join(','));
+          ];
+          lines.push(rowVals.map(csvCell).join(','));
         }
         downloadBlob('\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8;', pageCfg.counselling + '-' + pageCfg.year + '-cutoffs.csv');
       });
@@ -630,7 +721,10 @@
         if (dlMenu) { dlMenu.hidden = true; dlToggle.setAttribute('aria-expanded', 'false'); }
         var rAName = 'Round ' + rounds[S.rA];
         var rBName = 'Round ' + rounds[S.rB];
-        var headers = [
+        var headers = isWbjee ? [
+          'Institute', 'Program', 'Stream', 'Seat', 'Quota', 'Category',
+          rAName + ' Opening', rAName + ' Closing', rBName + ' Opening', rBName + ' Closing', 'Closing Shift'
+        ] : [
           'Institute', 'Type', 'Program', 'Degree', 'Quota', 'Category', 'Gender',
           rAName + ' Opening', rAName + ' Closing', rBName + ' Opening', rBName + ' Closing', 'Closing Shift'
         ];
@@ -640,7 +734,12 @@
           var a = getRoundPair(r, S.rA);
           var b = getRoundPair(r, S.rB);
           var sh = shiftOf(r);
-          dataRows.push([
+          dataRows.push(isWbjee ? [
+            INST[r[0]], PROG[r[1]], STREAM[r[2]], wbjeeSeat(r, ''), QUOTA[r[4]], CAT[r[5]],
+            a.o < 0 ? '' : a.o, a.c < 0 ? '' : a.c,
+            b.o < 0 ? '' : b.o, b.c < 0 ? '' : b.c,
+            sh === null ? '' : sh
+          ] : [
             INST[r[0]][0], cCfg.typeLabels[INST[r[0]][1]] || INST[r[0]][1],
             PROG[r[1]][0], PROG[r[1]][1],
             QUOTA[r[2]], CAT[r[3]], genLabel(GEN[r[4]]),
@@ -660,14 +759,26 @@
         if (dlMenu) { dlMenu.hidden = true; dlToggle.setAttribute('aria-expanded', 'false'); }
         var rALabel = 'R' + rounds[S.rA];
         var rBLabel = 'R' + rounds[S.rB];
-        var headers = ['Institute', 'Program', 'Quota', 'Category', 'Gender', rALabel + ' Open', rALabel + ' Close', rBLabel + ' Open', rBLabel + ' Close'];
+        var headers = isWbjee
+          ? ['Institute', 'Program', 'Seat', 'Quota', 'Category', rALabel + ' Open', rALabel + ' Close', rBLabel + ' Open', rBLabel + ' Close']
+          : ['Institute', 'Program', 'Quota', 'Category', 'Gender', rALabel + ' Open', rALabel + ' Close', rBLabel + ' Open', rBLabel + ' Close'];
         var dataRows = [];
         var limit = Math.min(view.length, 1500);
         for (var i = 0; i < limit; i++) {
           var r = ROWS[view[i]];
           var a = getRoundPair(r, S.rA);
           var b = getRoundPair(r, S.rB);
-          dataRows.push([
+          dataRows.push(isWbjee ? [
+            INST[r[0]],
+            PROG[r[1]],
+            wbjeeSeat(r, '-'),
+            QUOTA[r[4]],
+            CAT[r[5]],
+            a.o < 0 ? '-' : fmt.format(a.o),
+            a.c < 0 ? '-' : fmt.format(a.c),
+            b.o < 0 ? '-' : fmt.format(b.o),
+            b.c < 0 ? '-' : fmt.format(b.c)
+          ] : [
             INST[r[0]][0],
             PROG[r[1]][0],
             QUOTA[r[2]],
@@ -693,8 +804,9 @@
       var v = e.target.value;
       timer = setTimeout(function () { S.q = v; S.page = 0; update(); }, 150);
     });
-    [['f-type', 'type'], ['f-quota', 'quota'], ['f-cat', 'cat'], ['f-gen', 'gen']].forEach(function (p) {
-      document.getElementById(p[0]).addEventListener('change', function (e) { S[p[1]] = e.target.value; S.page = 0; update(); });
+    [['f-type', 'type'], ['f-stream', 'stream'], ['f-seat', 'seat'], ['f-quota', 'quota'], ['f-cat', 'cat'], ['f-gen', 'gen']].forEach(function (p) {
+      var el = document.getElementById(p[0]);
+      if (el) el.addEventListener('change', function (e) { S[p[1]] = e.target.value; S.page = 0; update(); });
     });
     if (rAEl && rBEl) {
       rAEl.addEventListener('change', function (e) { S.rA = Number(e.target.value); renderHead(); update(); });
@@ -705,12 +817,15 @@
       pageSizeEl.addEventListener('change', function (e) { S.pageSize = Number(e.target.value) || 50; S.page = 0; render(); });
     }
     document.getElementById('clear').addEventListener('click', function () {
-      S.q = S.type = S.quota = S.cat = S.gen = '';
+      S.q = S.type = S.stream = S.seat = S.quota = S.cat = S.gen = '';
       S.rA = 0;
       S.rB = numRounds - 1;
       S.page = 0;
       document.getElementById('q').value = '';
-      ['f-type', 'f-quota', 'f-cat', 'f-gen'].forEach(function (id) { document.getElementById(id).value = ''; });
+      ['f-type', 'f-stream', 'f-seat', 'f-quota', 'f-cat', 'f-gen'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.value = '';
+      });
       if (rAEl) rAEl.value = '0';
       if (rBEl) rBEl.value = String(numRounds - 1);
       renderHead();
